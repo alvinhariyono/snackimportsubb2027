@@ -1,13 +1,8 @@
 <?php
-
-/**
- * SnackImportSubb Admin Website 2027 - Backend REST API (PHP PDO MySQL)
- * Letakkan file ini satu folder dengan index.html di htdocs/www.
- */
-
+// Wajib: Header JSON & CORS agar fetch() dari index.html selalu terbaca dengan benar
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
+header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
@@ -15,15 +10,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-// Konfigurasi Koneksi MySQL (Sesuaikan dengan XAMPP / Laragon / Hosting Anda)
-$db_host = '127.0.0.1';
-$db_name = 'snackimportsubb_2027';
-$db_user = 'root';
-$db_pass = '';
+// Konfigurasi Koneksi MySQL (Hosting)
+$db_host = 'localhost';
+$db_port = '3306';
+$db_name = 'u876476966_snack2027';
+$db_user = 'u876476966_snack2027';
+$db_pass = '#Ines1234567890';
 
 try {
     $pdo = new PDO(
-        "mysql:host={$db_host};dbname={$db_name};charset=utf8mb4",
+        "mysql:host={$db_host};port={$db_port};dbname={$db_name};charset=utf8mb4",
         $db_user,
         $db_pass,
         [
@@ -32,20 +28,32 @@ try {
         ]
     );
 } catch (PDOException $e) {
-    http_response_code(500);
-    echo json_encode([
-        'ok' => false,
-        'error' => 'Koneksi database gagal: ' . $e->getMessage()
-    ]);
-    exit;
+    // Fallback otomatis ke 127.0.0.1 jika socket 'localhost' bermasalah di hosting
+    try {
+        $pdo = new PDO(
+            "mysql:host=127.0.0.1;port={$db_port};dbname={$db_name};charset=utf8mb4",
+            $db_user,
+            $db_pass,
+            [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            ]
+        );
+    } catch (PDOException $e2) {
+        http_response_code(500);
+        echo json_encode([
+            'ok' => false,
+            'error' => 'Koneksi database gagal: ' . $e2->getMessage()
+        ]);
+        exit;
+    }
 }
 
 $action = $_GET['action'] ?? 'bootstrap';
 $method = $_SERVER['REQUEST_METHOD'];
 $input = json_decode(file_get_contents('php://input'), true) ?? [];
 
-function respond($data, $code = 200)
-{
+function respond($data, $code = 200) {
     http_response_code($code);
     echo json_encode($data);
     exit;

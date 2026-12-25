@@ -1,261 +1,154 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SnackImportSubb Admin Website 2027 (PHP + MySQL)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    body { font-family: 'Inter', system-ui, sans-serif; background: #f8fafc; color: #0f172a; }
-  </style>
-</head>
-<body class="antialiased">
-  <div class="min-h-screen flex flex-col md:flex-row">
-    <!-- Sidebar -->
-    <aside class="w-full md:w-64 bg-white border-b md:border-b-0 md:border-r border-slate-200 p-4 flex flex-col">
-      <div class="flex items-center gap-2.5 pb-4 border-b border-slate-200">
-        <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm">S</div>
-        <div>
-          <p class="font-semibold text-sm leading-tight">SnackImportSubb</p>
-          <p class="text-[11px] text-slate-500">PHP + MySQL Edition</p>
-        </div>
-      </div>
+-- =========================================================================
+-- SnackImportSubb Admin Website 2027
+-- Skema Database MySQL + Dummy Data Siap Import (phpMyAdmin / MySQL)
+-- Database: u876476966_snack2027
+-- Catatan: Di phpMyAdmin, klik dulu database u876476966_snack2027 lalu Import file ini
+-- =========================================================================
 
-      <nav class="mt-4 space-y-1 flex-1" id="navMenu">
-        <button data-tab="dashboard" class="tab-btn w-full text-left px-3 py-2 rounded-lg text-xs font-medium bg-slate-900 text-white">Dashboard</button>
-        <button data-tab="orders" class="tab-btn w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Order Management</button>
-        <button data-tab="customers" class="tab-btn w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Customer Database</button>
-        <button data-tab="products" class="tab-btn w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Product Master</button>
-        <button data-tab="packing" class="tab-btn w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Packing Management</button>
-        <button data-tab="finance" class="tab-btn w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Kalkulator HPP per KG</button>
-      </nav>
+-- USE `u876476966_snack2027`;
 
-      <div class="mt-4 pt-4 border-t border-slate-200 text-[11px] text-slate-500">
-        <p id="connStatus">Memeriksa koneksi api.php...</p>
-      </div>
-    </aside>
+-- 1. Tabel Settings & FX Kurs Manual
+CREATE TABLE IF NOT EXISTS `settings` (
+  `id` INT PRIMARY KEY DEFAULT 1,
+  `business_name` VARCHAR(120) NOT NULL DEFAULT 'SnackImportSubb',
+  `tagline` VARCHAR(200) NOT NULL DEFAULT 'Personal Shopper & Jastip Impor',
+  `city` VARCHAR(100) NOT NULL DEFAULT 'Surabaya',
+  `fx_json` TEXT NOT NULL
+) ENGINE=InnoDB;
 
-    <!-- Main Content -->
-    <main class="flex-1 p-4 md:p-8 max-w-6xl w-full mx-auto">
-      <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg"></div>
-      <div id="contentArea"></div>
-    </main>
-  </div>
+INSERT INTO `settings` (`id`, `business_name`, `tagline`, `city`, `fx_json`) VALUES
+(1, 'SnackImportSubb', 'Personal Shopper & Jastip Impor', 'Surabaya',
+ '[{"code":"JPY","label":"Yen Jepang","rate":108},{"code":"CNY","label":"Yuan China","rate":2250},{"code":"THB","label":"Baht Thailand","rate":460},{"code":"SGD","label":"Dolar Singapura","rate":12100},{"code":"IDR","label":"Rupiah Indonesia","rate":1}]')
+ON DUPLICATE KEY UPDATE `business_name` = VALUES(`business_name`);
 
-  <script>
-    const API_URL = 'api.php';
-    let db = { batches: [], customers: [], products: [], orders: [], packings: [], shippings: [], hpp_history: [] };
-    let currentTab = 'dashboard';
+-- 2. Tabel Batches
+CREATE TABLE IF NOT EXISTS `batches` (
+  `id` VARCHAR(40) PRIMARY KEY,
+  `name` VARCHAR(150) NOT NULL,
+  `country` VARCHAR(80) NOT NULL,
+  `city` VARCHAR(80) NOT NULL,
+  `start_date` DATE NOT NULL,
+  `end_date` DATE NOT NULL,
+  `status` ENUM('Rencana','Aktif','Selesai') NOT NULL DEFAULT 'Aktif'
+) ENGINE=InnoDB;
 
-    const formatIDR = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(n) || 0);
+INSERT INTO `batches` (`id`, `name`, `country`, `city`, `start_date`, `end_date`, `status`) VALUES
+('BTC-GZ27', 'Batch Guangzhou Feb 2027', 'China', 'Guangzhou', '2027-02-10', '2027-02-16', 'Aktif'),
+('BTC-TYO27', 'Batch Tokyo Mar 2027', 'Jepang', 'Tokyo', '2027-03-05', '2027-03-11', 'Rencana')
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
 
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 3000);
-    }
+-- 3. Tabel Customers
+CREATE TABLE IF NOT EXISTS `customers` (
+  `id` VARCHAR(40) PRIMARY KEY,
+  `name` VARCHAR(120) NOT NULL,
+  `whatsapp` VARCHAR(30) NOT NULL UNIQUE,
+  `city` VARCHAR(80) DEFAULT '',
+  `addresses_json` TEXT,
+  `note` TEXT,
+  `active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` DATE NOT NULL
+) ENGINE=InnoDB;
 
-    async function loadData() {
-      const statusEl = document.getElementById('connStatus');
-      try {
-        const res = await fetch(`${API_URL}?action=bootstrap`);
-        const json = await res.json();
-        if (!json.ok) throw new Error(json.error || 'Gagal memuat data');
-        db = json;
-        statusEl.innerHTML = '<span class="text-emerald-600 font-medium">● Terhubung ke MySQL (api.php)</span>';
-        render();
-      } catch (err) {
-        statusEl.innerHTML = '<span class="text-red-600 font-medium">● Belum terhubung ke PHP/MySQL</span>';
-        document.getElementById('contentArea').innerHTML = `
-          <div class="bg-amber-50 border border-amber-200 rounded-xl p-5 text-sm text-amber-900">
-            <h2 class="font-semibold mb-1">Server PHP / MySQL Belum Aktif</h2>
-            <p class="text-xs leading-relaxed">Untuk menjalankan aplikasi ini secara penuh: import <code>database.sql</code> ke phpMyAdmin, lalu letakkan <code>api.php</code> dan <code>index.html</code> di folder <code>htdocs/snackimport/</code> (XAMPP) atau <code>www/snackimport/</code> (Laragon), kemudian akses melalui <code>http://localhost/snackimport/</code>.</p>
-          </div>
-        `;
-      }
-    }
+INSERT INTO `customers` (`id`, `name`, `whatsapp`, `city`, `addresses_json`, `note`, `active`, `created_at`) VALUES
+('CUST-0001', 'Rina Wijaya', '081234567890', 'Surabaya',
+ '[{"id":"ADR-1","recipient":"Rina Wijaya","phone":"081234567890","fullAddress":"Jl. Dharmawangsa No. 12, Gubeng, Surabaya 60286"}]',
+ 'Langganan snack Jepang & China', 1, '2027-01-10'),
+('CUST-0002', 'Budi Santoso', '082198765432', 'Jakarta Selatan',
+ '[{"id":"ADR-2","recipient":"Budi Santoso","phone":"082198765432","fullAddress":"Jl. Senopati No. 45, Kebayoran Baru, Jakarta Selatan 12190"}]',
+ 'Prefer pengiriman J&T', 1, '2027-01-12')
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
 
-    async function postAPI(action, payload) {
-      const res = await fetch(`${API_URL}?action=${action}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const json = await res.json();
-      if (!json.ok) { showToast('Error: ' + (json.error || 'Gagal')); return null; }
-      if (json.message) showToast(json.message);
-      await loadData();
-      return json;
-    }
+-- 4. Tabel Products
+CREATE TABLE IF NOT EXISTS `products` (
+  `id` VARCHAR(40) PRIMARY KEY,
+  `sku` VARCHAR(50) NOT NULL UNIQUE,
+  `name` VARCHAR(150) NOT NULL,
+  `category` VARCHAR(80) DEFAULT 'Snack',
+  `variant` VARCHAR(100) NOT NULL,
+  `cost_original` DECIMAL(12,2) NOT NULL DEFAULT 0,
+  `currency` VARCHAR(10) NOT NULL DEFAULT 'CNY',
+  `fx_rate` DECIMAL(12,2) NOT NULL DEFAULT 1,
+  `cost_idr` DECIMAL(14,2) NOT NULL DEFAULT 0,
+  `sell_price_idr` DECIMAL(14,2) NOT NULL DEFAULT 0,
+  `weight_gram` INT NOT NULL DEFAULT 0,
+  `active` TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB;
 
-    function render() {
-      const area = document.getElementById('contentArea');
-      if (currentTab === 'dashboard') {
-        const omzet = db.orders.reduce((s, o) => s + Number(o.qty) * Number(o.unit_price_idr), 0);
-        const aktif = db.orders.filter(o => o.status === 'Order Aktif').length;
-        const latestHpp = db.hpp_history[0];
-        area.innerHTML = `
-          <h1 class="text-2xl font-semibold mb-1">Dashboard</h1>
-          <p class="text-sm text-slate-500 mb-6">Ringkasan data real-time dari database MySQL.</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Total Omzet</p><p class="text-2xl font-semibold mt-1">${formatIDR(omzet)}</p></div>
-            <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Order Aktif</p><p class="text-2xl font-semibold mt-1">${aktif}</p></div>
-            <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Customer</p><p class="text-2xl font-semibold mt-1">${db.customers.length}</p></div>
-            <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">HPP Terbaru / kg</p><p class="text-2xl font-semibold mt-1">${latestHpp ? formatIDR(latestHpp.hpp_per_kg) : '-'}</p></div>
-          </div>
-          <div class="bg-white border border-slate-200 rounded-xl p-5">
-            <h2 class="text-sm font-semibold mb-3">Order Terbaru</h2>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
-                <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-2 pr-3">No Order</th><th class="py-2 pr-3">Customer</th><th class="py-2 pr-3">Produk</th><th class="py-2 pr-3">Total</th><th class="py-2">Status</th></tr></thead>
-                <tbody class="divide-y divide-slate-100">
-                  ${db.orders.map(o => `<tr><td class="py-2.5 pr-3 font-medium">${o.order_no}</td><td class="py-2.5 pr-3">${o.customer_name}</td><td class="py-2.5 pr-3">${o.product_name} (${o.variant}) × ${o.qty}</td><td class="py-2.5 pr-3 font-semibold">${formatIDR(o.qty * o.unit_price_idr)}</td><td class="py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${o.status === 'Order Aktif' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}">${o.status}</span></td></tr>`).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        `;
-      } else if (currentTab === 'orders') {
-        area.innerHTML = `
-          <h1 class="text-2xl font-semibold mb-4">Order Management</h1>
-          <form id="orderForm" class="bg-white border border-slate-200 rounded-xl p-5 grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
-            <select name="customer_id" required class="px-3 py-2 text-sm border border-slate-300 rounded-lg">
-              <option value="">-- Pilih Customer --</option>
-              ${db.customers.map(c => `<option value="${c.id}" data-name="${c.name}" data-city="${c.city}">${c.name} (${c.whatsapp})</option>`).join('')}
-            </select>
-            <select name="product_id" required class="px-3 py-2 text-sm border border-slate-300 rounded-lg">
-              <option value="">-- Pilih Produk --</option>
-              ${db.products.map(p => `<option value="${p.id}" data-name="${p.name}" data-variant="${p.variant}" data-price="${p.sell_price_idr}">${p.name} - ${p.variant} (${formatIDR(p.sell_price_idr)})</option>`).join('')}
-            </select>
-            <input name="qty" type="number" min="1" value="1" required placeholder="Qty" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-            <input name="note" placeholder="Catatan order..." class="md:col-span-2 px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-            <button type="submit" class="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium">Simpan Order</button>
-          </form>
-          <div class="bg-white border border-slate-200 rounded-xl p-5 overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-2 pr-3">No Order</th><th class="py-2 pr-3">Customer</th><th class="py-2 pr-3">Produk</th><th class="py-2 pr-3">Total</th><th class="py-2">Status (Klik untuk ubah)</th></tr></thead>
-              <tbody class="divide-y divide-slate-100">
-                ${db.orders.map(o => `<tr><td class="py-2.5 pr-3 font-medium">${o.order_no}</td><td class="py-2.5 pr-3">${o.customer_name}</td><td class="py-2.5 pr-3">${o.product_name} • ${o.variant} (${o.qty})</td><td class="py-2.5 pr-3 font-semibold">${formatIDR(o.qty * o.unit_price_idr)}</td><td class="py-2.5"><button onclick="postAPI('toggle_order_status',{id:'${o.id}',current_status:'${o.status}'})" class="px-2 py-0.5 rounded-full text-[11px] font-medium cursor-pointer ${o.status === 'Order Aktif' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}">${o.status}</button></td></tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-        `;
-        document.getElementById('orderForm').onsubmit = (e) => {
-          e.preventDefault();
-          const f = e.target;
-          const cOpt = f.customer_id.selectedOptions[0];
-          const pOpt = f.product_id.selectedOptions[0];
-          postAPI('add_order', {
-            customer_id: f.customer_id.value,
-            customer_name: cOpt.dataset.name,
-            address_snapshot: `${cOpt.dataset.name} - ${cOpt.dataset.city}`,
-            product_id: f.product_id.value,
-            product_name: pOpt.dataset.name,
-            variant: pOpt.dataset.variant,
-            unit_price_idr: pOpt.dataset.price,
-            qty: f.qty.value,
-            note: f.note.value
-          });
-        };
-      } else if (currentTab === 'customers') {
-        area.innerHTML = `
-          <h1 class="text-2xl font-semibold mb-4">Customer Database</h1>
-          <form id="custForm" class="bg-white border border-slate-200 rounded-xl p-5 grid grid-cols-1 md:grid-cols-4 gap-3 mb-6">
-            <input name="name" required placeholder="Nama Customer" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-            <input name="whatsapp" required placeholder="WhatsApp" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-            <input name="city" placeholder="Kota" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-            <button type="submit" class="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium">Tambah Customer</button>
-          </form>
-          <div class="bg-white border border-slate-200 rounded-xl p-5 overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-2 pr-3">ID</th><th class="py-2 pr-3">Nama</th><th class="py-2 pr-3">WhatsApp</th><th class="py-2">Kota</th></tr></thead>
-              <tbody class="divide-y divide-slate-100">
-                ${db.customers.map(c => `<tr><td class="py-2.5 pr-3 font-mono">${c.id}</td><td class="py-2.5 pr-3 font-medium">${c.name}</td><td class="py-2.5 pr-3">${c.whatsapp}</td><td class="py-2.5">${c.city}</td></tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-        `;
-        document.getElementById('custForm').onsubmit = (e) => {
-          e.preventDefault();
-          postAPI('add_customer', Object.fromEntries(new FormData(e.target)));
-        };
-      } else if (currentTab === 'products') {
-        area.innerHTML = `
-          <h1 class="text-2xl font-semibold mb-4">Product Master</h1>
-          <form id="prodForm" class="bg-white border border-slate-200 rounded-xl p-5 grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
-            <input name="name" required placeholder="Nama Produk" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-            <input name="variant" required placeholder="Varian" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-            <input name="weight_gram" type="number" required placeholder="Berat (gram)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-            <input name="cost_original" type="number" step="0.01" required placeholder="Modal Asli" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-            <input name="fx_rate" type="number" value="2250" required placeholder="Kurs Manual" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-            <input name="sell_price_idr" type="number" required placeholder="Harga Jual IDR" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-            <button type="submit" class="md:col-span-3 bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium">Simpan Produk</button>
-          </form>
-          <div class="bg-white border border-slate-200 rounded-xl p-5 overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-2 pr-3">SKU</th><th class="py-2 pr-3">Produk</th><th class="py-2 pr-3">Modal IDR</th><th class="py-2 pr-3">Harga Jual</th><th class="py-2">Berat</th></tr></thead>
-              <tbody class="divide-y divide-slate-100">
-                ${db.products.map(p => `<tr><td class="py-2.5 pr-3 font-mono">${p.sku}</td><td class="py-2.5 pr-3 font-medium">${p.name} • ${p.variant}</td><td class="py-2.5 pr-3">${formatIDR(p.cost_idr)}</td><td class="py-2.5 pr-3 font-semibold">${formatIDR(p.sell_price_idr)}</td><td class="py-2.5">${p.weight_gram} g</td></tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-        `;
-        document.getElementById('prodForm').onsubmit = (e) => {
-          e.preventDefault();
-          postAPI('add_product', Object.fromEntries(new FormData(e.target)));
-        };
-      } else if (currentTab === 'packing') {
-        area.innerHTML = `
-          <h1 class="text-2xl font-semibold mb-4">Packing Management</h1>
-          <div class="bg-white border border-slate-200 rounded-xl p-5 overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-2 pr-3">Order</th><th class="py-2 pr-3">Customer</th><th class="py-2 pr-3">Produk</th><th class="py-2 pr-3">Dipesan</th><th class="py-2 pr-3">Dipacking</th><th class="py-2">Kurang</th></tr></thead>
-              <tbody class="divide-y divide-slate-100">
-                ${db.packings.map(p => `<tr><td class="py-2.5 pr-3">${p.order_no}</td><td class="py-2.5 pr-3 font-medium">${p.customer_name}</td><td class="py-2.5 pr-3">${p.product_name} (${p.variant})</td><td class="py-2.5 pr-3">${p.ordered_qty}</td><td class="py-2.5 pr-3 font-semibold">${p.packed_qty}</td><td class="py-2.5 text-red-600 font-semibold">${Math.max(0, p.ordered_qty - p.packed_qty)}</td></tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-        `;
-      } else if (currentTab === 'finance') {
-        area.innerHTML = `
-          <h1 class="text-2xl font-semibold mb-4">Kalkulator HPP per KG</h1>
-          <form id="hppForm" class="bg-white border border-slate-200 rounded-xl p-5 grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
-            <input name="batch_name" required placeholder="Nama Batch" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-            <input name="total_cost_idr" type="number" required placeholder="Total Biaya Perjalanan (IDR)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-            <input name="total_weight_kg" type="number" step="0.1" required placeholder="Total Berat (kg)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-            <button type="submit" class="md:col-span-3 bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium">Hitung & Simpan ke MySQL</button>
-          </form>
-          <div class="bg-white border border-slate-200 rounded-xl p-5 overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-2 pr-3">Tanggal</th><th class="py-2 pr-3">Batch</th><th class="py-2 pr-3">Total Biaya</th><th class="py-2 pr-3">Berat</th><th class="py-2">HPP / KG</th></tr></thead>
-              <tbody class="divide-y divide-slate-100">
-                ${db.hpp_history.map(h => `<tr><td class="py-2.5 pr-3">${h.saved_at}</td><td class="py-2.5 pr-3 font-medium">${h.batch_name}</td><td class="py-2.5 pr-3">${formatIDR(h.total_cost_idr)}</td><td class="py-2.5 pr-3">${h.total_weight_kg} kg</td><td class="py-2.5 font-semibold">${formatIDR(h.hpp_per_kg)}/kg</td></tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-        `;
-        document.getElementById('hppForm').onsubmit = (e) => {
-          e.preventDefault();
-          postAPI('save_hpp', Object.fromEntries(new FormData(e.target)));
-        };
-      }
-    }
+INSERT INTO `products` (`id`, `sku`, `name`, `category`, `variant`, `cost_original`, `currency`, `fx_rate`, `cost_idr`, `sell_price_idr`, `weight_gram`, `active`) VALUES
+('PRD-001', 'SKU-NAS-ORI', 'Nastar Premium', 'Snack', 'Original', 35.00, 'CNY', 2250.00, 78750.00, 125000.00, 300, 1),
+('PRD-002', 'SKU-NAS-CHS', 'Nastar Premium', 'Snack', 'Cheese', 38.00, 'CNY', 2250.00, 85500.00, 135000.00, 300, 1),
+('PRD-003', 'SKU-PCK-CHC', 'Pocky Giant', 'Snack', 'Chocolate', 650.00, 'JPY', 108.00, 70200.00, 115000.00, 250, 1)
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
 
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        currentTab = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach(b => {
-          b.className = b.dataset.tab === currentTab
-            ? 'tab-btn w-full text-left px-3 py-2 rounded-lg text-xs font-medium bg-slate-900 text-white'
-            : 'tab-btn w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100';
-        });
-        render();
-      });
-    });
+-- 5. Tabel Orders (Status hanya: Order Aktif | Sudah Dikirim)
+CREATE TABLE IF NOT EXISTS `orders` (
+  `id` VARCHAR(40) PRIMARY KEY,
+  `order_no` VARCHAR(40) NOT NULL UNIQUE,
+  `customer_id` VARCHAR(40) NOT NULL,
+  `customer_name` VARCHAR(120) NOT NULL,
+  `address_snapshot` TEXT NOT NULL,
+  `batch_id` VARCHAR(40) DEFAULT NULL,
+  `order_date` DATE NOT NULL,
+  `product_id` VARCHAR(40) DEFAULT NULL,
+  `product_name` VARCHAR(150) NOT NULL,
+  `variant` VARCHAR(100) NOT NULL,
+  `qty` INT NOT NULL DEFAULT 1,
+  `unit_price_idr` DECIMAL(14,2) NOT NULL DEFAULT 0,
+  `status` ENUM('Order Aktif','Sudah Dikirim') NOT NULL DEFAULT 'Order Aktif',
+  `note` TEXT
+) ENGINE=InnoDB;
 
-    loadData();
-  </script>
-</body>
-</html>
+INSERT INTO `orders` (`id`, `order_no`, `customer_id`, `customer_name`, `address_snapshot`, `batch_id`, `order_date`, `product_id`, `product_name`, `variant`, `qty`, `unit_price_idr`, `status`, `note`) VALUES
+('ORD-1001', 'SIS-2027-001', 'CUST-0001', 'Rina Wijaya', 'Rina Wijaya (081234567890) - Jl. Dharmawangsa No. 12, Gubeng, Surabaya 60286', 'BTC-GZ27', '2027-02-01', 'PRD-001', 'Nastar Premium', 'Original', 5, 125000.00, 'Order Aktif', 'Packing bubble wrap tebal'),
+('ORD-1002', 'SIS-2027-002', 'CUST-0002', 'Budi Santoso', 'Budi Santoso (082198765432) - Jl. Senopati No. 45, Kebayoran Baru, Jakarta Selatan 12190', 'BTC-GZ27', '2027-02-02', 'PRD-003', 'Pocky Giant', 'Chocolate', 4, 115000.00, 'Order Aktif', '')
+ON DUPLICATE KEY UPDATE `qty` = VALUES(`qty`);
+
+-- 6. Tabel Packing Management
+CREATE TABLE IF NOT EXISTS `packings` (
+  `id` VARCHAR(40) PRIMARY KEY,
+  `order_no` VARCHAR(40) DEFAULT '',
+  `customer_name` VARCHAR(120) NOT NULL,
+  `product_name` VARCHAR(150) NOT NULL,
+  `variant` VARCHAR(100) DEFAULT '',
+  `ordered_qty` INT NOT NULL DEFAULT 0,
+  `available_qty` INT NOT NULL DEFAULT 0,
+  `packed_qty` INT NOT NULL DEFAULT 0,
+  `shortage_note` TEXT,
+  `refund_idr` DECIMAL(14,2) NOT NULL DEFAULT 0,
+  `updated_at` DATE NOT NULL
+) ENGINE=InnoDB;
+
+INSERT INTO `packings` (`id`, `order_no`, `customer_name`, `product_name`, `variant`, `ordered_qty`, `available_qty`, `packed_qty`, `shortage_note`, `refund_idr`, `updated_at`) VALUES
+('PCK-1', 'SIS-2027-001', 'Rina Wijaya', 'Nastar Premium', 'Original', 5, 3, 3, 'Kurang 2 pcs dari toko', 250000.00, '2027-02-15')
+ON DUPLICATE KEY UPDATE `packed_qty` = VALUES(`packed_qty`);
+
+-- 7. Tabel Shipping & Tracking
+CREATE TABLE IF NOT EXISTS `shippings` (
+  `id` VARCHAR(40) PRIMARY KEY,
+  `order_no` VARCHAR(40) DEFAULT '',
+  `customer_name` VARCHAR(120) NOT NULL,
+  `address_snapshot` TEXT,
+  `courier` ENUM('J&T','Lion Parcel','Other') NOT NULL DEFAULT 'J&T',
+  `tracking_no` VARCHAR(80) DEFAULT '',
+  `ship_date` DATE DEFAULT NULL,
+  `status` VARCHAR(80) NOT NULL DEFAULT 'Menunggu Pickup'
+) ENGINE=InnoDB;
+
+INSERT INTO `shippings` (`id`, `order_no`, `customer_name`, `address_snapshot`, `courier`, `tracking_no`, `ship_date`, `status`) VALUES
+('SHP-1', 'SIS-2027-002', 'Budi Santoso', 'Jl. Senopati No. 45, Kebayoran Baru, Jakarta Selatan 12190', 'J&T', '', NULL, 'Menunggu Pickup')
+ON DUPLICATE KEY UPDATE `status` = VALUES(`status`);
+
+-- 8. Tabel HPP per KG History
+CREATE TABLE IF NOT EXISTS `hpp_history` (
+  `id` VARCHAR(40) PRIMARY KEY,
+  `batch_id` VARCHAR(40) NOT NULL,
+  `batch_name` VARCHAR(150) NOT NULL,
+  `total_cost_idr` DECIMAL(14,2) NOT NULL,
+  `total_weight_kg` DECIMAL(10,2) NOT NULL,
+  `hpp_per_kg` DECIMAL(14,2) NOT NULL,
+  `saved_at` DATE NOT NULL
+) ENGINE=InnoDB;
+
+INSERT INTO `hpp_history` (`id`, `batch_id`, `batch_name`, `total_cost_idr`, `total_weight_kg`, `hpp_per_kg`, `saved_at`) VALUES
+('HPP-1', 'BTC-GZ27', 'Batch Guangzhou Feb 2027', 17000000.00, 100.00, 170000.00, '2027-02-12')
+ON DUPLICATE KEY UPDATE `hpp_per_kg` = VALUES(`hpp_per_kg`);
